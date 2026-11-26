@@ -26,6 +26,14 @@
 5. 13:00 湿度不足以放行，货架未占用。
 6. 15:10 复测湿度 3.6%，柜位 K-17 成功锁定两垛。
 
+### 掉签砖垛认领规则
+
+1. 作业员/复核员在堆场页用 `register-lost` 登记垛号、砖长、孔隙比和砖数；该垛 `origin` 为空并进入待认领堆。
+2. 来源分类读取全部 `origin` 非空的有签垛；`allowed=false` 的撤销放行凭单同样是训练样本。
+3. 分类不唯一时保持待认领；首选凭单未放行时直接阻断，不自动改选次选来源。
+4. 只有复核员可登记找回的原签并入账。入账事务锁定凭单行后复查 `allowed`：撤销放行先提交则回滚，砖垛和砖数仍在待认领堆。
+5. 入账写 `origin_receipts` 与 `account_entries`。失败整体回滚；同垛重试返回同一回执，幂等键不会产生第二份分录或重复砖数。
+
 ## 启动
 
 ```sh
@@ -51,7 +59,7 @@ Compose 运行 Nginx、Python FastAPI、独立 Redis 消费进程、SQL 数据�
 | 业务任务 | FastAPI 路由 | 页面 |
 |---|---|---|
 | 拆建来源凭单 | `/demolitions` /demolitions/confirm-release | `frontend/src/pages/demolitions.js` |
-| 砖垛孔形实测 | `/brick_stacks` /brick_stacks/survey-stack，/brick_stacks/confirm-moisture | `frontend/src/pages/brick_stacks.js` |
+| 砖垛孔形实测 | `/brick_stacks` /brick_stacks/survey-stack，/brick_stacks/register-lost，/brick_stacks/suggest-origin，/brick_stacks/recover-tag，/brick_stacks/claim-stack，/brick_stacks/post-receipt，/brick_stacks/confirm-moisture；兼容入口 `/origin_claims` | `frontend/src/pages/brick_stacks.js` |
 | 货架分簇候选 | `/rack_candidates` /rack_candidates/suggest-pair，/rack_candidates/record-candidate | `frontend/src/pages/rack_candidates.js` |
 | 合垛货架卡 | `/rack_merges` /rack_merges/pack-rack | `frontend/src/pages/rack_merges.js` |
 

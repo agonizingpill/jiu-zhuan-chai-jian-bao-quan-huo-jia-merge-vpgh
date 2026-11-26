@@ -8,14 +8,16 @@ from core import auth
 from core.db import metadata, transaction
 from core.config import SEED_DEMO
 from core.middleware import install
+from core.migrate import run_migrations
 from core.queueing import broker, view
-from domain.routes import routers
+from domain.routes import install_routes
 from scripts.seed_demo import seed
 
 @asynccontextmanager
 async def lifespan(app):
     from core.db import engine
     metadata.create_all(engine)
+    run_migrations()
     if SEED_DEMO:
         try:
             seed()
@@ -23,11 +25,16 @@ async def lifespan(app):
             logging.getLogger('uvicorn.error').exception('demo seed failed')
     yield
 
-app = FastAPI(lifespan=lifespan)
+def _unique_operation_id(route):
+    methods = '_'.join(sorted(getattr(route, 'methods', set()) or set())).lower()
+    path = getattr(route, 'path', '')
+    return f'{route.name}_{methods}_{path}'.replace('/', '_').strip('_')
+
+
+app = FastAPI(lifespan=lifespan, generate_unique_id_function=_unique_operation_id)
 install(app)
 app.include_router(auth.router)
-for router in routers:
-    app.include_router(router)
+install_routes(app)
 
 @app.get('/health')
 def health():

@@ -17,7 +17,7 @@ function render() {
       setSession(null); render();
     }},'退出')),
   el('div',{class:'shell'},el('nav',{'aria-label':'业务模块'},pages.map(page =>
-    el('a',{href:'#'+page.key,'aria-current':page === current ? 'page' : undefined},page.title))),workspace));
+    el('a',{href:'#'+page.key,'aria-current':page === current ? 'page' : undefined},page.navTitle || page.title))),workspace));
   current.render(workspace,session().role);
 }
 window.addEventListener('hashchange',render);

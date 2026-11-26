@@ -1,14 +1,14 @@
-from typing import Annotated
+from typing import Annotated, Optional
 
 from pydantic import BaseModel, ConfigDict, FiniteFloat, StringConstraints
 
 class SurveyStack(BaseModel):
     model_config = ConfigDict(extra="forbid")
     code: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=160)]
-    origin: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=160)]
+    origin: Optional[Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=160)]] = None
     length: FiniteFloat
     perforation: FiniteFloat
-    wet: FiniteFloat
+    wet: Optional[FiniteFloat] = None
     pieces: int
 
 
